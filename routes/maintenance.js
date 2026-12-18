@@ -8,59 +8,23 @@ const ReviewTableLimit = 256;
 const IssueTableLimit = 256;
 
 function countParts() {
-    return new Promise(function(resolve, reject) {
-        Part.count({}, (err, count) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(count);
-            }
-        });
-    });
+    return Part.countDocuments({});
 }
 
 function countReviews() {
-    return new Promise(function(resolve, reject) {
-        Review.count({}, (err, count) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(count);
-            }
-        });
-    });
+    return Review.countDocuments({});
 }
 
 function countIssues() {
-    return new Promise(function(resolve, reject) {
-        Issue.count({}, (err, count) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(count);
-            }
-        });
-    });
+    return Issue.countDocuments({});
 }
 
-function findOrCreatePart(id) {
-    return new Promise(function(resolve, reject) {
-        Part.findOne({ id }, (err, part) => {
-            if (err) {
-                reject(err);
-            } else if (part) {
-                resolve(part);
-            } else {
-                Part.create({ id, createdAt: new Date(), status: 'ok' }, function(err, part) {
-                    if (err) {
-                        reject(err);
-                    } else {
-                        resolve(part);
-                    }
-                });
-            }
-        });
-    });
+async function findOrCreatePart(id) {
+    const part = await Part.findOne({ id });
+    if (part) {
+        return part;
+    }
+    return Part.create({ id, createdAt: new Date(), status: 'ok' });
 }
 
 router.get('/revisions', function(req, res) {
@@ -70,13 +34,7 @@ router.get('/revisions', function(req, res) {
             $in: req.query.parts.split(',').map(val => parseInt(val))
         };
     }
-    Review.find(query, (err, reviews) => {
-        if (err) {
-            res.status(500).send(err);
-        } else {
-            res.json(reviews);
-        }
-    });
+    Review.find(query).then(reviews => res.json(reviews)).catch(err => res.status(500).send(err));
 });
 
 router.post('/revisions', async function(req, res) {
@@ -105,13 +63,7 @@ router.get('/issues', function(req, res) {
             $in: req.query.parts.split(',').map(val => parseInt(val))
         };
     }
-    Issue.find(query, (err, issues) => {
-        if (err) {
-            res.status(500).send(err);
-        } else {
-            res.json(issues);
-        }
-    });
+    Issue.find(query).then(issues => res.json(issues)).catch(err => res.status(500).send(err));
 });
 
 router.post('/issues', async function(req, res) {
@@ -153,13 +105,7 @@ router.put('/parts/:id', function(req, res) {
     if (req.body.nextReview) {
         updates.nextReview = req.body.nextReview;
     }
-    Part.findOneAndUpdate(query, updates, function(err, part) {
-        if (err) {
-            res.status(500).send(err);
-        } else {
-            res.json(part);
-        }
-    });
+    Part.findOneAndUpdate(query, updates).then(part => res.json(part)).catch(err => res.status(500).send(err));
 });
 
 module.exports = router;

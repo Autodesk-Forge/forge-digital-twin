@@ -6,15 +6,7 @@ let router = express.Router();
 const PurchaseTableLimit = 256;
 
 function countPurchases() {
-    return new Promise(function(resolve, reject) {
-        Purchase.count({}, (err, count) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(count);
-            }
-        });
-    });
+    return Purchase.countDocuments({});
 }
 
 router.get('/purchases', function(req, res) {
@@ -24,25 +16,17 @@ router.get('/purchases', function(req, res) {
             $in: req.query.parts.split(',').map(val => parseInt(val))
         };
     }
-    Purchase.find(query, (err, purchases) => {
-        if (err) {
-            res.status(500).send(err);
-        } else {
-            res.json(purchases);
-        }
-    });
+    Purchase.find(query).then(purchases => res.json(purchases)).catch(err => res.status(500).send(err));
 });
 
 router.get('/purchases/:id', function(req, res) {
-    Purchase.findOne({ id: req.params.id }, function(err, purchase) {
-        if (err) {
-            res.status(500).send(err);
-        } else if (!purchase) {
+    Purchase.findOne({ id: req.params.id }).then(purchase => {
+        if (!purchase) {
             res.status(404).end();
         } else {
             res.json(purchase);
         }
-    });
+    }).catch(err => res.status(500).send(err));
 });
 
 router.post('/purchases', async function(req, res) {
